@@ -7,9 +7,11 @@ import type { Video } from "@/lib/types";
 interface VideoPlayerProps {
   video: Video;
   isActive: boolean;
+  liked?: boolean;
+  onLike?: (videoId: string) => void;
 }
 
-export default function VideoPlayer({ video, isActive }: VideoPlayerProps) {
+export default function VideoPlayer({ video, isActive, liked, onLike }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // HLS 初始化 + 播放控制（当前可见→播放，离开→暂停）
@@ -76,9 +78,17 @@ export default function VideoPlayer({ video, isActive }: VideoPlayerProps) {
 
       {/* 右侧操作列 */}
       <div className="absolute bottom-24 right-3 flex flex-col items-center gap-5 text-white">
-        <button className="flex flex-col items-center gap-1" aria-label="Like">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-white/15 backdrop-blur">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <button
+          className="flex flex-col items-center gap-1"
+          aria-label="Like"
+          onClick={() => onLike?.(video.id)}
+        >
+          <span
+            className={`grid h-12 w-12 place-items-center rounded-full backdrop-blur transition ${
+              liked ? "bg-red-500/80 text-white" : "bg-white/15 text-white"
+            }`}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
           </span>

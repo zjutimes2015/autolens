@@ -17,6 +17,7 @@ export interface Video {
   partTag?: string;
   partName?: string;
   score: number; // 热度分：播放*0.4 + 赞*0.3 + 评*0.2 + 新鲜度
+  liked?: boolean; // 当前用户是否已赞（未登录为 undefined）
 }
 
 export interface PartCard {
