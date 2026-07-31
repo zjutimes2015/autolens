@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Hls from "hls.js";
 import type { Video } from "@/lib/types";
 
 interface VideoPlayerProps {
@@ -11,25 +12,57 @@ interface VideoPlayerProps {
 export default function VideoPlayer({ video, isActive }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // 核心交互：当前可见 → 播放；离开 → 暂停
+  // HLS 初始化 + 播放控制（当前可见→播放，离开→暂停）
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
-    if (isActive) {
-      el.preload = "auto";
-      // 静音播放绕过浏览器自动播放策略（TikTok式体验）
-      el.play().catch(() => {});
+
+    let hls: Hls | null = null;
+    let canPlay = false;
+    const src = video.videoUrl;
+    const isHls = src.includes(".m3u8");
+
+    const tryPlay = () => {
+      if (isActive && canPlay) {
+        el.preload = "auto";
+        el.play().catch(() => {});
+      } else {
+        el.pause();
+      }
+    };
+
+    if (isHls && Hls.isSupported()) {
+      // 非 Safari：hls.js 走 MSE
+      hls = new Hls({ startLevel: -1 }); // -1 = 自动码率
+      hls.loadSource(src);
+      hls.attachMedia(el);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        canPlay = true;
+        tryPlay();
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data.fatal) {
+          console.error("[hls] fatal error", data.type, data.details);
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls?.startLoad();
+          else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
+        }
+      });
     } else {
-      el.pause();
-      el.preload = "metadata";
+      // Safari 原生 HLS 或普通 MP4
+      el.src = src;
+      canPlay = true;
+      tryPlay();
     }
-  }, [isActive]);
+
+    return () => {
+      if (hls) hls.destroy();
+    };
+  }, [video.videoUrl, isActive]);
 
   return (
     <div className="relative h-[100dvh] w-full snap-start overflow-hidden bg-black">
       <video
         ref={videoRef}
-        src={video.videoUrl}
         poster={video.posterUrl}
         muted
         loop

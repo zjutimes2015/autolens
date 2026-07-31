@@ -8,7 +8,8 @@ export const mockVideos: Video[] = [
     description: "DIY wiper replacement on a 2020 Toyota Camry. No tools needed. #wiper #diy #toyota",
     creator: "Michael's Garage",
     creatorHandle: "@michaelsgarage",
-    videoUrl: "/videos/demo1.mp4",
+    videoUrl:
+      "https://customer-1q0u8ie173v736fj.cloudflarestream.com/14c3c177b0e66d4211bf5574615fae08/manifest/video.m3u8",
     likes: 1284,
     comments: 86,
     shares: 42,
@@ -25,7 +26,8 @@ export const mockVideos: Video[] = [
     description: "How to tell if your brake pads are done. #brakes #safety #mechanic",
     creator: "Parts Doctor",
     creatorHandle: "@partsdoctor",
-    videoUrl: "/videos/demo2.mp4",
+    videoUrl:
+      "https://customer-1q0u8ie173v736fj.cloudflarestream.com/f2d7d336d02fc672269ecf67f9d8d6b9/manifest/video.m3u8",
     likes: 964,
     comments: 51,
     shares: 33,
@@ -42,7 +44,8 @@ export const mockVideos: Video[] = [
     description: "Full oil filter replacement walkthrough. Save $50 doing it yourself. #oilchange #diy",
     creator: "Wrench Time",
     creatorHandle: "@wrenchtime",
-    videoUrl: "/videos/demo3.mp4",
+    videoUrl:
+      "https://customer-1q0u8ie173v736fj.cloudflarestream.com/47331eb5db0d527b30eae1644cd07cac/manifest/video.m3u8",
     likes: 2137,
     comments: 142,
     shares: 67,
