@@ -9,10 +9,18 @@ interface VideoPlayerProps {
   isActive: boolean;
   liked?: boolean;
   onLike?: (videoId: string) => void;
+  onInteraction?: (videoId: string, type: "watch" | "skip") => void;
 }
 
-export default function VideoPlayer({ video, isActive, liked, onLike }: VideoPlayerProps) {
+export default function VideoPlayer({
+  video,
+  isActive,
+  liked,
+  onLike,
+  onInteraction,
+}: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const reportedWatch = useRef(false);
 
   // HLS 初始化 + 播放控制（当前可见→播放，离开→暂停）
   useEffect(() => {
@@ -32,6 +40,13 @@ export default function VideoPlayer({ video, isActive, liked, onLike }: VideoPla
         el.pause();
       }
     };
+
+    // 行为埋点：滑走（skip）= 播放 <3秒就离开；重新进入重置
+    if (isActive) {
+      reportedWatch.current = false;
+    } else if (!isActive && el.currentTime > 0 && el.currentTime < 3) {
+      onInteraction?.(video.id, "skip");
+    }
 
     if (isHls && Hls.isSupported()) {
       // 非 Safari：hls.js 走 MSE
@@ -59,7 +74,24 @@ export default function VideoPlayer({ video, isActive, liked, onLike }: VideoPla
     return () => {
       if (hls) hls.destroy();
     };
-  }, [video.videoUrl, isActive]);
+  }, [video.videoUrl, isActive, video.id, onInteraction]);
+
+  // 行为埋点：完播（watch）= 播放 ≥3秒 或 ≥50% 时长（每视频只报一次）
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    const onTime = () => {
+      if (reportedWatch.current) return;
+      const dur = el.duration || 0;
+      const watchedEnough = el.currentTime >= 3 || (dur > 0 && el.currentTime >= dur * 0.5);
+      if (watchedEnough) {
+        reportedWatch.current = true;
+        onInteraction?.(video.id, "watch");
+      }
+    };
+    el.addEventListener("timeupdate", onTime);
+    return () => el.removeEventListener("timeupdate", onTime);
+  }, [video.id, onInteraction]);
 
   return (
     <div className="relative h-[100dvh] w-full snap-start overflow-hidden bg-black">

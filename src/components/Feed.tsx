@@ -82,6 +82,23 @@ export default function Feed() {
     setUser(null);
   }, []);
 
+  // 行为埋点转发（推荐引擎数据源）
+  const reportInteraction = useCallback(
+    async (videoId: string, type: "watch" | "skip") => {
+      if (!user) return;
+      try {
+        await fetch(`/api/videos/${videoId}/interaction`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type }),
+        });
+      } catch (e) {
+        console.error("interaction failed", e);
+      }
+    },
+    [user]
+  );
+
   return (
     <div className="relative h-full">
       {/* 顶部栏 */}
@@ -118,6 +135,7 @@ export default function Feed() {
               isActive={i === activeIndex}
               liked={v.liked}
               onLike={likeVideo}
+              onInteraction={reportInteraction}
             />
           </div>
         ))}

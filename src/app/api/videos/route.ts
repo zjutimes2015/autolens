@@ -1,23 +1,28 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { buildPersonalizedFeed } from "@/lib/recommend";
 
-// 视频 Feed：从数据库读取，按热度分排序；登录用户附带 liked 状态
+// 视频 Feed：
+// - 登录用户：标签化推荐引擎（用户画像 → 打分 → 多样性）
+// - 未登录：热度排序（冷启动）
 export async function GET() {
   try {
     const session = await getSession();
+
     let likedIds = new Set<number>();
     if (session) {
       const likes = await sql`SELECT video_id FROM likes WHERE user_id = ${session.userId}`;
       likedIds = new Set(likes.map((l) => Number(l.video_id)));
     }
 
-    const rows = await sql`
-      SELECT id, stream_uid, stream_url, title, description, creator_id, creator_name,
-             make, model, year, part_tag, part_name, likes, comments, shares, score, created_at
-      FROM videos
-      ORDER BY score DESC
-    `;
+    let rows;
+    if (session) {
+      rows = await buildPersonalizedFeed(session.userId, 50);
+    } else {
+      rows = await sql`SELECT * FROM videos ORDER BY score DESC LIMIT 50`;
+    }
+
     return NextResponse.json(
       rows.map((r) => ({
         id: String(r.id),
@@ -35,6 +40,7 @@ export async function GET() {
         comments: r.comments,
         shares: r.shares,
         score: r.score,
+        tags: r.tags ?? [],
         liked: likedIds.has(Number(r.id)),
       }))
     );
