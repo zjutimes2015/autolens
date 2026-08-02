@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { moderate } from "@/lib/moderation";
 
 // 发表评论
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +17,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (content.length > 500) {
       return NextResponse.json({ error: "Comment too long (max 500)" }, { status: 400 });
+    }
+
+    // 内容审核（美国 UGC 合规）
+    const mod = await moderate(content, process.env.OPENROUTER_API_KEY);
+    if (mod.blocked) {
+      return NextResponse.json({ error: "Content not allowed" }, { status: 400 });
     }
 
     const video = await sql`SELECT id FROM videos WHERE id = ${videoId}`;
